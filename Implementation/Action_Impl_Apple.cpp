@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright © Interactive Echoes. All rights reserved.
+// Author: mozahzah
+
+#include "Implementation/Action_Impl_Apple.h"
+
+#if defined (__APPLE__)
+Action_Volume_Impl_Apple::Action_Volume_Impl_Apple()
+{
+    m_AudioDeviceID = GetAudioDeviceID();
+
+    const AudioObjectPropertyAddress PropertyAddress =
+    {
+        kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+        kAudioDevicePropertyScopeOutput,
+        kAudioObjectPropertyElementMain
+    };
+    AudioObjectAddPropertyListener(m_AudioDeviceID, &PropertyAddress, &Action_Volume_Impl_Apple::VolumeChangeCallback, this);
+}
+
+float Action_Volume_Impl_Apple::GetVolume() const
+{
+    float Volume = 0.0f;
+    UInt32 PropertySize = sizeof(float);
+    const AudioObjectPropertyAddress PropertyAddress =
+    {
+        kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+        kAudioDevicePropertyScopeOutput,
+        kAudioObjectPropertyElementMain
+    };
+    
+    AudioObjectGetPropertyData(m_AudioDeviceID, &PropertyAddress, 0, NULL, &PropertySize, &Volume);    
+    return Volume;
+}
+
+void Action_Volume_Impl_Apple::SetVolume(float Volume)
+{
+    uint32_t PropertySize = sizeof(float);
+    const AudioObjectPropertyAddress PropertyAddress =
+    {
+        kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+        kAudioDevicePropertyScopeOutput,
+        kAudioObjectPropertyElementMain
+    };
+
+    float FinalVolume = std::clamp(Volume, 0.0f, 1.0f);
+    AudioObjectSetPropertyData(m_AudioDeviceID, &PropertyAddress, 0, NULL, PropertySize, &FinalVolume);
+}
+
+AudioDeviceID Action_Volume_Impl_Apple::GetAudioDeviceID()
+{
+    AudioDeviceID OutputDeviceID;
+    uint32_t PropertySize = sizeof(AudioDeviceID);
+    const AudioObjectPropertyAddress PropertyAddress =
+    {
+        kAudioHardwarePropertyDefaultOutputDevice,
+        kAudioObjectPropertyScopeGlobal,
+        kAudioObjectPropertyElementMain
+    };
+    
+    AudioObjectGetPropertyData(kAudioObjectSystemObject, &PropertyAddress, 0, NULL, &PropertySize, &OutputDeviceID);
+    return OutputDeviceID;
+}
+
+OSStatus Action_Volume_Impl_Apple::VolumeChangeCallback(AudioObjectID ObjectID, uint32_t NumberAddresses, const AudioObjectPropertyAddress* PropertyAddresses, void* UserData)
+{
+    OSStatus Status;
+    if (Action_Volume_Impl_Apple* const AppleVolumeAction = static_cast<Action_Volume_Impl_Apple*>(UserData))
+    {
+        for (const std::pair<uint32_t, std::pair<std::function<void(float, void*)>, void*>>& Element : AppleVolumeAction->m_VolumeChangeCallbacks)
+        {
+            Element.second.first(AppleVolumeAction->GetVolume(), Element.second.second);
+        }
+        Status = noErr;
+    }
+    return Status;
+}
+
+Action_Mute_Impl_Apple::Action_Mute_Impl_Apple()
+{
+    m_AudioDeviceID = GetAudioDeviceID();
+
+    const AudioObjectPropertyAddress PropertyAddress =
+    {
+        kAudioDevicePropertyMute,
+        kAudioDevicePropertyScopeOutput,
+        kAudioObjectPropertyElementMain
+    };
+    AudioObjectAddPropertyListener(m_AudioDeviceID, &PropertyAddress, &Action_Mute_Impl_Apple::MuteChangeCallback, this);
+}
+
+bool Action_Mute_Impl_Apple::GetMute() const
+{
+    uint32_t PropertySize = sizeof(uint32_t);
+    uint32_t Mute = 0;
+    const AudioObjectPropertyAddress PropertyAddress =
+    {
+        kAudioDevicePropertyMute,
+        kAudioDevicePropertyScopeOutput,
+        kAudioObjectPropertyElementMain
+    };
+    
+    AudioObjectGetPropertyData(m_AudioDeviceID, &PropertyAddress, 0, NULL, &PropertySize, &Mute);    
+    return Mute != 0;
+}
+
+void Action_Mute_Impl_Apple::SetMute(bool bMute)
+{
+    uint32_t PropertySize = sizeof(uint32_t);
+    uint32_t Mute = bMute;
+    const AudioObjectPropertyAddress PropertyAddress =
+    {
+        kAudioDevicePropertyMute,
+        kAudioDevicePropertyScopeOutput,
+        kAudioObjectPropertyElementMain
+    };
+
+    AudioObjectSetPropertyData(m_AudioDeviceID, &PropertyAddress, 0, NULL, PropertySize, &Mute);
+}
+
+AudioDeviceID Action_Mute_Impl_Apple::GetAudioDeviceID()
+{
+    AudioDeviceID OutputDeviceID;
+    uint32_t PropertySize = sizeof(AudioDeviceID);
+    const AudioObjectPropertyAddress PropertyAddress =
+    {
+        kAudioHardwarePropertyDefaultOutputDevice,
+        kAudioObjectPropertyScopeGlobal,
+        kAudioObjectPropertyElementMain
+    };
+    
+    AudioObjectGetPropertyData(kAudioObjectSystemObject, &PropertyAddress, 0, NULL, &PropertySize, &OutputDeviceID);
+    return OutputDeviceID;
+}
+
+OSStatus Action_Mute_Impl_Apple::MuteChangeCallback(AudioObjectID ObjectID, uint32_t NumberAddresses, const AudioObjectPropertyAddress* PropertyAddresses, void* UserData)
+{
+    OSStatus Status;
+    if (Action_Mute_Impl_Apple* const AppleMuteAction = static_cast<Action_Mute_Impl_Apple*>(UserData))
+    {
+        for (const std::pair<uint32_t, std::pair<std::function<void(bool, void*)>, void*>>& Element : AppleMuteAction->m_MuteChangeCallbacks)
+        {
+            Element.second.first(AppleMuteAction->GetMute(), Element.second.second);
+        }
+        Status = noErr;
+    }
+    return Status;
+}
+
+void Action_ConsoleCommand_Impl_Apple::ExecuteConsoleCommand(const std::string& ConsoleCommand, float CommandParameterValue)
+{
+    std::string FinalConsoleCommand = ConsoleCommand;
+
+    const size_t ValuePosition = FinalConsoleCommand.find("{V}");
+    if (ValuePosition != std::string::npos)
+    {
+        const std::string ValueStr = std::to_string(CommandParameterValue);
+        FinalConsoleCommand.replace(ValuePosition, 3, ValueStr);
+    }
+
+    system(FinalConsoleCommand.c_str());
+}
+
+void Action_OpenFile_Impl_Apple::OpenFile(const std::filesystem::path& FilePath)
+{
+    std::string OpenFileCommand = "open \"" + FilePath.string() + "\"";
+    int result = system(OpenFileCommand.c_str());
+}
+#endif

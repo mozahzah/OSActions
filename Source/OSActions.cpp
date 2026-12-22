@@ -10,48 +10,68 @@
 
 namespace OSActions
 {
-    std::unique_ptr<Action_Volume> GetVolumeAction()
+    Action_Volume& GetVolumeAction()
     {
-#if defined (_WIN32)
-        return std::make_unique<Action_Volume_Impl_Win>();
-#elif defined (__APPLE__)
-        return std::make_unique<Action_Volume_Impl_Apple>();
-#elif defined (__linux__)
-        return std::make_unique<Action_Volume_Impl_Linux>();
+        static const std::unique_ptr<Action_Volume> Instance =
+            []()
+            {
+#if defined(_WIN32)
+                return std::make_unique<Action_Volume_Impl_Win>();
+#elif defined(__APPLE__)
+                return std::make_unique<Action_Volume_Impl_Apple>();
+#elif defined(__linux__)
+                return std::make_unique<Action_Volume_Impl_Linux>();
 #endif
+            }();
+        return *Instance;
     }
 
-    std::unique_ptr<Action_Mute> GetMuteAction()
+    Action_Mute& GetMuteAction()
     {
-#if defined (_WIN32)
-        return std::make_unique<Action_Mute_Impl_Win>();
-#elif defined (__APPLE__)
-        return std::make_unique<Action_Mute_Impl_Apple>();
-#elif defined (__linux__)
-        return std::make_unique<Action_Mute_Impl_Linux>();
+        static const std::unique_ptr<Action_Mute> Instance =
+            []()
+            {
+#if defined(_WIN32)
+                return std::make_unique<Action_Mute_Impl_Win>();
+#elif defined(__APPLE__)
+                return std::make_unique<Action_Mute_Impl_Apple>();
+#elif defined(__linux__)
+                return std::make_unique<Action_Mute_Impl_Linux>();
 #endif
+            }();
+        return *Instance;
     }
 
-    std::unique_ptr<Action_ConsoleCommand> GetConsoleCommandAction()
+    Action_ConsoleCommand& GetConsoleCommandAction()
     {
-#if defined (_WIN32)
-        return std::make_unique<Action_ConsoleCommand_Impl_Win>();
-#elif defined (__APPLE__)
-        return std::make_unique<Action_ConsoleCommand_Impl_Apple>();
-#elif defined (__linux__)
-        return std::make_unique<Action_ConsoleCommand_Impl_Linux>();
+        static const std::unique_ptr<Action_ConsoleCommand> Instance =
+            []()
+            {
+#if defined(_WIN32)
+                return std::make_unique<Action_ConsoleCommand_Impl_Win>();
+#elif defined(__APPLE__)
+                return std::make_unique<Action_ConsoleCommand_Impl_Apple>();
+#elif defined(__linux__)
+                return std::make_unique<Action_ConsoleCommand_Impl_Linux>();
 #endif
+            }();
+        return *Instance;
     }
 
-    std::unique_ptr<Action_OpenFile> GetOpenFileAction()
+    Action_OpenFile& GetOpenFileAction()
     {
-#if defined (_WIN32)
-        return std::make_unique<Action_OpenFile_Impl_Win>();
-#elif defined (__APPLE__)
-        return std::make_unique<Action_OpenFile_Impl_Apple>();
-#elif defined (__linux__)
-        return std::make_unique<Action_OpenFile_Impl_Linux>();
+        static const std::unique_ptr<Action_OpenFile> Instance =
+            []()
+            {
+#if defined(_WIN32)
+                return std::make_unique<Action_OpenFile_Impl_Win>();
+#elif defined(__APPLE__)
+                return std::make_unique<Action_OpenFile_Impl_Apple>();
+#elif defined(__linux__)
+                return std::make_unique<Action_OpenFile_Impl_Linux>();
 #endif
+            }();
+        return *Instance;
     }
 }
 

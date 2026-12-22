@@ -58,8 +58,8 @@ public:
 
 namespace OSActions
 {
-    std::unique_ptr<Action_Volume> GetVolumeAction();
-    std::unique_ptr<Action_Mute> GetMuteAction();
-    std::unique_ptr<Action_ConsoleCommand> GetConsoleCommandAction();
-    std::unique_ptr<Action_OpenFile> GetOpenFileAction();
+    Action_Volume& GetVolumeAction();
+    Action_Mute& GetMuteAction();
+    Action_ConsoleCommand& GetConsoleCommandAction();
+    Action_OpenFile& GetOpenFileAction();
 }
